@@ -1331,6 +1331,7 @@
   // column — a pin sized to a split half-window would otherwise overflow the cap.
   function resetSoloTables() {
     [colOld, colNew].forEach(function (col) {
+      mmUnfit(col);
       var ts = col.querySelectorAll('table');
       for (var i = 0; i < ts.length; i++) unpinTable(ts[i]);
       var rows = col.querySelectorAll('tr');
@@ -1646,6 +1647,7 @@
     var room = breakoutRoom(iv, minLeft);
     var tables = iv.querySelectorAll('table');
     for (var i = 0; i < tables.length; i++) breakoutTable(tables[i], room.columnW, room.fullW);
+    mmFit(iv, room.columnW, room.fullW);
   }
   // Solo Left/Right views: the single visible column is capped to the same ~900px
   // measure and centred (body.left-only / right-only CSS), so a wide table is
@@ -1665,6 +1667,7 @@
     var room = breakoutRoom(solo, minLeft);
     var tables = solo.querySelectorAll('table');
     for (var i = 0; i < tables.length; i++) breakoutTable(tables[i], room.columnW, room.fullW);
+    mmFit(solo, room.columnW, room.fullW);
   }
   // Position the gutter numbers as a fixed far-left RAIL while the content stays centred
   // (inline + solo, gutter on). The number pseudo-elements are absolute-positioned inside
@@ -2008,6 +2011,46 @@
 
   var MM_SRC = "https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.min.js", MM_NONCE = "";
   var MM_SEL = '.mddiff-mermaid', MM_MIN_SCALE = 0.75, mmSeq = 0, mmCache = {}, mmDiffs = {}, mmBusy = false, mmAgain = false, mmTimer = 0, mmLoad = null, mmDead = false;
+  // A diagram in a CAPPED column (inline / solo Left / Right, ~900px) breaks out to the
+  // widest the page allows (breakoutRoom, the table break-out's symmetric band), so a
+  // wide flowchart is drawn at its natural size instead of shrinking and then scrolling
+  // inside a reading-width box. Centred on the column, like a table. The shade box of a
+  // wholly added / removed diagram (ins/del.mdblock) breaks out WITH it. Split view keeps
+  // the columns' own width (mmUnfit) — the other column sits right beside it.
+  function mmTarget(w) {
+    var p = w.parentNode;
+    return (p && p.nodeType === 1 && p.classList.contains('mdblock') && p.children.length === 1) ? p : w;
+  }
+  function mmChrome(el) {
+    var cs = getComputedStyle(el);
+    return (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+         + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+  }
+  function mmUnfit(scope) {
+    var ws = scope.querySelectorAll(MM_SEL);
+    for (var i = 0; i < ws.length; i++) {
+      var t = mmTarget(ws[i]);
+      t.style.width = ''; t.style.marginLeft = ''; t.style.boxSizing = '';
+    }
+  }
+  function mmFit(scope, columnW, fullW) {
+    mmUnfit(scope);
+    if (fullW <= columnW) return;
+    var ws = scope.querySelectorAll(MM_SEL + '.mm-on:not(.mm-src)');
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], t = mmTarget(w), need = 0;
+      var figs = w.querySelectorAll(':scope > .mm-out > .mm-fig');
+      for (var j = 0; j < figs.length; j++) {
+        var svg = figs[j].querySelector('svg'), vb = svg && svg.viewBox && svg.viewBox.baseVal;
+        if (vb && vb.width) need = Math.max(need, vb.width + mmChrome(figs[j]));
+      }
+      if (t !== w) need += mmChrome(t);
+      if (need <= columnW + 1) continue;
+      var W = Math.ceil(Math.min(need, fullW));
+      t.style.boxSizing = 'border-box'; t.style.width = W + 'px';
+      t.style.marginLeft = Math.round((columnW - W) / 2) + 'px';
+    }
+  }
   function mmLib(cb) {
     if (window.mermaid) return cb();
     if (!MM_SRC || mmDead) return;

@@ -1,19 +1,19 @@
 class Mddiff < Formula
   desc "Rendered markdown diff — block-aware, inline + side-by-side, in your browser"
   homepage "https://github.com/awesomele/homebrew-tap/tree/main/docs/mddiff"
-  version "0.2.60"
+  version "0.2.61"
   # mddiff is free-to-use proprietary software; its license is not an SPDX
   # expression. The release asset is a prebuilt binary, not open source.
   license :cannot_represent
 
   on_macos do
     on_arm do
-      url "https://github.com/awesomele/homebrew-tap/releases/download/mddiff-v0.2.60/mddiff-darwin-arm64"
-      sha256 "9f0a18581bada542d52548c47a1ea41ca0a2822d5ac123258e1764f4405b772d"
+      url "https://github.com/awesomele/homebrew-tap/releases/download/mddiff-v0.2.61/mddiff-darwin-arm64"
+      sha256 "a28bc6a09faad79bced8a5025c34416168ebe7982de4c009a17e5763745b6dae"
     end
     on_intel do
-      url "https://github.com/awesomele/homebrew-tap/releases/download/mddiff-v0.2.60/mddiff-darwin-x64"
-      sha256 "d856a8bed6f97afd7616fbd2f7df96ed355975ac2ab455c1e2c2af4e66b0b0a3"
+      url "https://github.com/awesomele/homebrew-tap/releases/download/mddiff-v0.2.61/mddiff-darwin-x64"
+      sha256 "72d3c7a21b138ea32eabe1a9c2062f8007fd4150a3bbd60eee4caaa512e9bcef"
     end
   end
 
