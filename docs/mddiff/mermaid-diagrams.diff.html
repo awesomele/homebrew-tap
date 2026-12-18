@@ -2116,15 +2116,29 @@
   // three times, so the other copies reuse it. Each insertion re-ids the SVG, since
   // mermaid scopes its stylesheet and arrow markers by the root id and duplicate ids
   // would cross-wire the copies.
+  // Mermaid sizes every label box from getBoundingClientRect, which reports ZOOMED
+  // pixels, and writes those back as CSS sizes, which are zoomed AGAIN. Under a CSS
+  // zoom other than 1 (a host can zoom the page), every box comes out the wrong width
+  // and its text is clipped on one line. So a zoomed page draws each diagram in an
+  // off-screen container that cancels the zoom: mermaid measures at zoom 1, and the
+  // finished SVG then scales evenly with the page. null when there is no zoom.
+  function mmUnzoomed() {
+    var z = document.body.currentCSSZoom || 1;
+    if (Math.abs(z - 1) < 0.001) return null;
+    var box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-100000px;top:0;zoom:' + (1 / z);
+    document.body.appendChild(box);
+    return box;
+  }
   function mmSvg(src, theme) {
     var key = theme + '\u0001' + src;
     if (!mmCache[key]) {
-      var id = 'mddiff-mm-' + (++mmSeq);
-      mmCache[key] = window.mermaid.render(id, src).then(function (r) { return { id: id, svg: r.svg }; })
+      var id = 'mddiff-mm-' + (++mmSeq), box = mmUnzoomed();
+      mmCache[key] = window.mermaid.render(id, src, box || undefined).then(function (r) { return { id: id, svg: r.svg }; })
         .catch(function (e) {
           var junk = document.getElementById('d' + id); if (junk) junk.remove();
           throw e;
-        });
+        }).finally(function () { if (box) box.remove(); });
     }
     return mmCache[key];
   }
